@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitter L2 Control NER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a network-operations control sheet for field teams and managers
+   IDEA an atlas plate of the north-east, splitters counted on the land they serve
+   PICTURE the NER map (Zone > Province > Amphur drill-down) beside its ranking bars
+   COLOUR deep sea #0a2540 ground in both themes, sky #8fd3ff, white, signal pink #ff5c8a for P1
+   TYPE Hanken Grotesk + IBM Plex Sans Thai
+   LAYOUT strip 1 tallest: finding + figures + map; strip 2 focus group + charts; strip 3 work control list */
+:root{color-scheme:dark;--bg:#0a2540;--pan:#0d2d4f;--pan2:#113760;--line:rgba(143,211,255,.18);--ink:#ffffff;--mut:#a9c4dd;--sky:#8fd3ff;--pink:#ff5c8a;--p3:#4f7396;--done:#7ee0b5;--hold:#ffb86b;--f:"Hanken Grotesk","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+#report{background:#0a2540}
+.pdf,.pdf *{letter-spacing:0!important}
+.wrap{max-width:1320px;margin:0 auto}
+.b2{background:#0c2a49;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;letter-spacing:-.02em;font-weight:700;margin:0;text-wrap:balance;max-width:24ch}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px;font-weight:600}
+p{margin:0}
+.mut{color:var(--mut)}
+.sm{font-size:13px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:end}
+.sub{margin-top:10px;font-size:17px;color:#d6e6f5;max-width:72ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.stamp{font-size:13px;color:var(--mut);text-align:right;width:100%}
+button,.btn,select,input{font:inherit;color:var(--ink)}
+.btn,button.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid rgba(143,211,255,.45);background:transparent;cursor:pointer;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:rgba(143,211,255,.12)}
+.btn.pri{background:var(--sky);color:#06213b;border-color:var(--sky)}
+.btn.pri:hover{background:#b7e3ff}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:22px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(13,45,79,.6)}
+.flt label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+select,input[type=text],input[type=search],input[type=url]{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid rgba(143,211,255,.35);background:#081d33;font-size:16px;width:100%}
+.flt .rs{align-self:end}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi b{display:block;font-size:clamp(26px,2.6vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.hot b{color:var(--pink)}
+.kpi.ok b{color:var(--done)}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px}
+.mhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tabs{display:inline-flex;border:1px solid rgba(143,211,255,.4);border-radius:9px;overflow:hidden}
+.tabs button{min-height:40px;padding:6px 14px;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--sky);color:#06213b}
+.crumb{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.crumb a{color:var(--sky);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.crumb span{color:var(--mut)}
+.mapbox{position:relative;height:clamp(380px,56vw,620px)}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mapbox path{cursor:pointer;transition:opacity .2s}
+.mapbox path.ol{pointer-events:none;fill:none}
+.mapbox text{pointer-events:none;fill:#fff;font-weight:600;font-size:calc(var(--k,1)*12.5px);paint-order:stroke;stroke:#0a2540;stroke-width:calc(var(--k,1)*3.2px);stroke-linejoin:round;text-anchor:middle}
+.mapbox text.big{font-size:calc(var(--k,1)*15px);font-weight:700}
+.mapbox text.v{fill:var(--sky)}
+.tip{position:absolute;pointer-events:none;background:#06182b;border:1px solid rgba(143,211,255,.5);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;min-width:180px;z-index:5;display:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.tip b{font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--mut);margin-top:8px}
+.ramp{width:160px;height:10px;border-radius:5px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.rank{max-height:clamp(380px,56vw,620px);overflow-y:auto;margin-top:6px;padding-right:4px}
+.rk{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:4px}
+.rk:hover,.rk.on{background:rgba(143,211,255,.1)}
+.rk .nm{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.rk .nm small{display:block;color:var(--mut);font-size:12.5px}
+.rk .vl{font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sb{display:flex;height:14px;border-radius:3px;overflow:hidden;background:rgba(143,211,255,.08)}
+.sb i{display:block;height:100%}
+.c1{background:var(--pink)}.c2{background:var(--sky)}.c3{background:var(--p3)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin-top:18px}
+.stackc{display:grid;gap:20px}
+.fig{position:relative;height:300px}
+.fig.tall{height:340px}
+.fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap;position:sticky;top:0;background:var(--pan)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tree td:first-child{min-width:15em}
+.tree tr.l0 td{font-weight:700;background:rgba(143,211,255,.07)}
+.tree tr.l1 td:first-child{padding-left:26px}
+.tree tr.l2 td:first-child{padding-left:50px;font-size:13.5px}
+.tg{width:26px;height:26px;border-radius:6px;border:1px solid rgba(143,211,255,.4);background:transparent;cursor:pointer;margin-right:6px;font-weight:700;line-height:1;padding:0}
+.go{color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(143,211,255,.4);text-underline-offset:3px}
+.go:hover{color:var(--sky)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--pink);color:#2b0613;margin-left:6px;vertical-align:1px}
+.mini{display:inline-block;width:90px;height:8px;border-radius:4px;background:rgba(143,211,255,.12);overflow:hidden;vertical-align:middle}
+.mini i{display:block;height:100%;background:var(--done)}
+.tree-wrap{max-height:560px;overflow:auto}
+.lhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end;margin-bottom:12px}
+.lctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lctl select{width:auto}
+.wl{min-width:1180px}
+.wl td{font-size:13.5px}
+.wl small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3}
+.wl select,.wl input{min-height:38px;font-size:14px;padding:5px 8px}
+.wl .st{width:9.5em}
+.wl .ow{width:8.5em}
+.wl .nt{width:12em}
+.pb{display:inline-block;font-weight:800;font-size:12.5px;padding:2px 8px;border-radius:10px}
+.pb.P1{background:var(--pink);color:#2b0613}.pb.P2{background:var(--sky);color:#06213b}.pb.P3{background:var(--p3);color:#fff}
+.rx{white-space:nowrap}
+.rx .mini i{background:var(--pink)}
+.s-done{box-shadow:inset 4px 0 0 var(--done)}.s-wip{box-shadow:inset 4px 0 0 var(--sky)}.s-hold{box-shadow:inset 4px 0 0 var(--hold)}
+.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
+.mode{font-size:13px;padding:4px 10px;border-radius:12px;border:1px solid var(--line);color:var(--mut)}
+.mode.live{color:var(--done);border-color:rgba(126,224,181,.5)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:18px;font-size:14px;color:#cfe0f0}
+.notes b{color:#fff}
+.ov{position:fixed;inset:0;background:rgba(3,12,24,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.on{display:flex}
+.dlg{background:var(--pan);border:1px solid rgba(143,211,255,.45);border-radius:14px;width:min(860px,100%);max-height:92vh;overflow:auto;padding:18px}
+.dlg textarea{width:100%;height:46vh;background:#06182b;color:#d6f0ff;border:1px solid var(--line);border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace;padding:10px}
+.dlg .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.rad{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:44px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#06182b;border:1px solid var(--sky);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.err{color:var(--hold)}
+@media(max-width:980px){.mapgrid,.grid2{grid-template-columns:minmax(0,1fr)}.rank{max-height:420px}}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}.stamp{text-align:left}.mapbox{height:400px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.tree td:first-child{min-width:11em}.kpi b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.mapbox path{transition:none}}
+</style>
+</head>
+<body>
+<div id="report">
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1 id="ttl">Splitter L2 High Loss พื้นที่ NER</h1>
+    <p class="sub" id="sub">กำลังโหลดข้อมูล…</p>
+   </div>
+   <div class="acts" data-html2canvas-ignore>
+    <span class="stamp" id="stamp"></span>
+    <span class="mode" id="mode">บันทึกสถานะในเครื่องนี้</span>
+    <label class="btn" for="up">นำเข้า Excel</label>
+    <input type="file" id="up" accept=".xlsx,.xls" hidden>
+    <button class="btn" id="bX">Excel</button>
+    <button class="btn" id="bP">PDF</button>
+    <button class="btn pri" id="bA">Adaptive Card</button>
+   </div>
+  </div>
+  <div class="flt" data-html2canvas-ignore>
+   <label>ZONE<select id="fZ"></select></label>
+   <label>PROVINCE<select id="fP"></select></label>
+   <label>AMPHUR<select id="fA"></select></label>
+   <label>ระดับความรุนแรง<select id="fR"><option value="">ทั้งหมด</option><option>P1</option><option>P2</option><option>P3</option></select></label>
+   <label>สถานะงาน<select id="fS"><option value="">ทั้งหมด</option><option value="open">รอดำเนินการ</option><option value="wip">กำลังแก้ไข</option><option value="hold">ติดปัญหา</option><option value="done">แก้ไขแล้ว</option><option value="pending">ยังไม่เสร็จ (ทั้งหมด)</option></select></label>
+   <label>ค้นหา<input type="search" id="fQ" placeholder="SPT2, Alias, OLT, Node"></label>
+   <button class="btn rs" id="fX">ล้างตัวกรอง</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="mapgrid">
+   <section class="panel">
+    <div class="mhead">
+     <h2 id="mT">แผนที่ Focus Group</h2>
+     <div class="lctl" data-html2canvas-ignore>
+      <div class="tabs" role="group" aria-label="ระดับแผนที่">
+       <button data-lv="zone" aria-pressed="false">ZONE</button><button data-lv="prov" aria-pressed="true">PROVINCE</button><button data-lv="amp" aria-pressed="false">AMPHUR</button>
+      </div>
+      <select id="mM" aria-label="ค่าที่แสดงบนแผนที่" style="width:auto"><option value="n">จำนวน Splitter</option><option value="p1">P1 วิกฤต</option><option value="pend">ค้างแก้</option><option value="rx">ลูกค้า RxLow</option></select>
+     </div>
+    </div>
+    <div class="crumb" id="crumb"></div>
+    <div class="mapbox" id="mapbox"><svg id="map" role="img" aria-label="แผนที่ภาคตะวันออกเฉียงเหนือ"></svg><div class="tip" id="tip"></div></div>
+    <div class="legend" id="lg"></div>
+   </section>
+   <section class="panel">
+    <h2 id="rT">อันดับพื้นที่</h2>
+    <p class="sm mut">แท่งสี: <span class="sw c1"></span>P1 <span class="sw c2"></span>P2 <span class="sw c3"></span>P3 · คลิกเพื่อเจาะลึก</p>
+    <div class="rank" id="rank"></div>
+   </section>
+  </div>
+ </div>
+</header>
+
+<section class="band b2">
+ <div class="wrap">
+  <h2>Focus Group: ZONE › PROVINCE › AMPHUR</h2>
+  <p class="mut sm" id="fgS">อำเภอที่ติดป้าย Focus รวมกันได้ 80% ของ Splitter ในขอบเขตที่เลือก ให้จัดทีมเข้าแก้ก่อน</p>
+  <div class="panel" style="margin-top:14px">
+   <h3 id="pT">Pareto อำเภอ</h3>
+   <div class="fig tall"><canvas id="cPa"></canvas></div>
+  </div>
+  <div class="grid2">
+   <div class="panel"><div class="tree-wrap scroll"><table class="tree"><thead><tr><th>พื้นที่</th><th class="n">Splitter</th><th class="n">P1</th><th class="n">P2</th><th class="n">P3</th><th class="n">ลูกค้า RxLow</th><th class="n">OLT</th><th class="n">ค้างแก้</th><th>แก้แล้ว</th></tr></thead><tbody id="tree"></tbody></table></div></div>
+   <div class="stackc">
+    <div class="panel"><h3>จำนวนลูกค้า RxLow ต่อ Splitter</h3><div class="fig"><canvas id="cRx"></canvas></div></div>
+    <div class="panel"><h3 id="sT">ความคืบหน้าการแก้ไข</h3><div class="fig"><canvas id="cSt"></canvas></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <div class="lhead">
+   <div><h2>รายการงานแก้ไข Splitter L2</h2><p class="mut sm" id="lS"></p></div>
+   <div class="lctl" data-html2canvas-ignore>
+    <label class="sm mut" for="lO">เรียงตาม</label>
+    <select id="lO"><option value="pri">ความรุนแรง</option><option value="rx">ลูกค้า RxLow มากสุด</option><option value="r">สัดส่วน RxLow สูงสุด</option><option value="area">พื้นที่</option></select>
+   </div>
+  </div>
+  <div class="panel scroll"><table class="wl"><thead><tr><th>ระดับ</th><th>พื้นที่</th><th>OLT Site</th><th>GPON / SFP</th><th>SPT2 / Alias</th><th class="n">RxLow / Total</th><th>สถานะ</th><th>ผู้รับผิดชอบ</th><th>หมายเหตุ</th></tr></thead><tbody id="wl"></tbody></table></div>
+  <div class="pager" data-html2canvas-ignore><span id="pgI"></span><span class="lctl"><button class="btn" id="pgP">ก่อนหน้า</button><button class="btn" id="pgN">ถัดไป</button></span></div>
+ </div>
+</section>
+
+<footer class="band b2">
+ <div class="wrap notes">
+  <div><b>เกณฑ์ความรุนแรง</b><br>P1 วิกฤต: ลูกค้า RxLow ตั้งแต่ 6 ราย หรือ ≥ 75% ของลูกค้าบน Splitter (บ่งชี้ปัญหาร่วมที่ Splitter/คอนเนคเตอร์/Feeder)<br>P2: RxLow 4–5 ราย หรือ ≥ 50%<br>P3: RxLow 3 ราย และ &lt; 50% (มักเป็นปัญหา Drop รายจุด)</div>
+  <div><b>ข้อมูล</b><br><span id="src"></span><br>ไฟล์ต้นทางมีทุกแถวซ้ำ 2 ครั้ง Dashboard นับ Splitter ไม่ซ้ำตาม SPT2</div>
+  <div><b>การบันทึกสถานะ</b><br><span id="modeN">สถานะ ผู้รับผิดชอบ และหมายเหตุ ผูกกับรหัส SPT2 จึงยังอยู่เมื่อนำเข้าไฟล์ Excel วันถัดไป</span><br>แผนที่: OCHA Thailand admin boundaries ADM1/ADM2 (CC BY-IGO)</div>
+ </div>
+</footer>
+</div>
+
+<div class="ov" id="ov" data-html2canvas-ignore>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <h2 id="dT">Adaptive Card สำหรับ Power Automate / Teams</h2>
+  <p class="sm mut">สรุปตามขอบเขตที่กรองอยู่ ใช้กับ action "Post card in a chat or channel" (วาง JSON ในช่อง Adaptive Card) หรือส่งแบบ Webhook payload ไปที่ Teams Workflow</p>
+  <div class="row">
+   <label class="rad"><input type="radio" name="af" value="card" checked> Card JSON</label>
+   <label class="rad"><input type="radio" name="af" value="hook"> Webhook payload</label>
+  </div>
+  <label class="sm mut" for="aU">ลิงก์ Dashboard สำหรับปุ่มในการ์ด (ไม่บังคับ, https://)</label>
+  <input type="url" id="aU" placeholder="https://…">
+  <div class="row"><textarea id="aJ" readonly aria-label="Adaptive Card JSON"></textarea></div>
+  <div class="row"><button class="btn pri" id="aC">คัดลอก JSON</button><button class="btn" id="aD">ดาวน์โหลด .json</button><button class="btn" id="aX">ปิด</button><span class="sm" id="aM"></span></div>
+ </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script src="geo.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const C={sky:'#8fd3ff',pink:'#ff5c8a',p3:'#4f7396',done:'#7ee0b5',hold:'#ffb86b',mut:'#a9c4dd',line:'rgba(143,211,255,.16)'};
+const ZC=['#8fd3ff','#ffb86b','#7ee0b5','#c9a7ff','#ffe27a','#9ab0ff'];
+const STL={open:'รอดำเนินการ',wip:'กำลังแก้ไข',hold:'ติดปัญหา',done:'แก้ไขแล้ว'};
+const STC={open:C.p3,wip:C.sky,hold:C.hold,done:C.done};
+const G=window.SPL_GEO||{amp:[],prov:[],zone:[],bbox:[0,0,800,800]};
+const S={zone:'',prov:'',amp:'',pri:'',st:'',q:'',lv:'prov',m:'n',page:0,ord:'pri',open:new Set()};
+let D=null,ROWS=[],ZONES=[],zoneOf={},ST={},db=null,dbRO=false;
+const PS=25;
+const toast=(t,ms=3200)=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',ms)};
+const docId=s=>{const v=String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,190);return v==='.'||v==='..'?'_'+v:v};
+const priOf=(rx,tot)=>{const r=tot?rx/tot:0;return rx>=6||r>=.75?'P1':rx>=4||r>=.5?'P2':'P3'};
+try{ST=JSON.parse(localStorage.getItem('spl2-status')||'{}')}catch(e){ST={}}
+const stOf=r=>(ST[r.key]&&ST[r.key].s)||'open';
+
+function load(data){
+  D=data;
+  ROWS=data.rows.map((x,i)=>{const a=data.areas[x[0]],s=data.sites[x[1]];return{i,zone:a[0],prov:a[1],amp:a[2],site:s[0],node:s[1],code:s[2],gpon:x[2],sfp:x[3],id:x[4],alias:x[5],rx:x[6],tot:x[7],r:x[7]?x[6]/x[7]:0,p:priOf(x[6],x[7]),key:docId(x[4])}});
+  ZONES=[...new Set(ROWS.map(r=>r.zone))].sort();zoneOf={};ROWS.forEach(r=>zoneOf[r.prov]=r.zone);
+  const d=data.stamp.split('-');$('stamp').textContent='ข้อมูล ณ '+d[2]+'/'+d[1]+'/'+d[0];
+  $('src').textContent='Splitter_L2_High_Loss ณ '+d[2]+'/'+d[1]+'/'+d[0]+': '+fmt(data.raw)+' แถว = '+fmt(ROWS.length)+' Splitter ไม่ซ้ำ';
+  S.zone=S.prov=S.amp='';S.page=0;S.open=new Set(ZONES.map(z=>'z:'+z));
+  fillSel();renderAll();
+}
+function fillSel(){
+  const opt=(arr,v,all)=>'<option value="">'+all+'</option>'+arr.map(x=>'<option'+(x===v?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  $('fZ').innerHTML=opt(ZONES,S.zone,'ทุก ZONE');
+  const ps=[...new Set(ROWS.filter(r=>!S.zone||r.zone===S.zone).map(r=>r.prov))].sort((a,b)=>a.localeCompare(b,'th'));
+  $('fP').innerHTML=opt(ps,S.prov,'ทุกจังหวัด');
+  const as=[...new Set(ROWS.filter(r=>(!S.zone||r.zone===S.zone)&&(!S.prov||r.prov===S.prov)).map(r=>r.amp))].sort((a,b)=>a.localeCompare(b,'th'));
+  $('fA').innerHTML=opt(as,S.amp,'ทุกอำเภอ');
+}
+const passBase=r=>{if(S.pri&&r.p!==S.pri)return false;const s=stOf(r);if(S.st==='pending'?s==='done':S.st&&s!==S.st)return false;
+  if(S.q){const q=S.q.toLowerCase();if(!(r.id+' '+r.alias+' '+r.site+' '+r.node+' '+r.code+' '+r.amp+' '+r.prov).toLowerCase().includes(q))return false}return true};
+const passGeo=r=>(!S.zone||r.zone===S.zone)&&(!S.prov||r.prov===S.prov)&&(!S.amp||r.amp===S.amp);
+function agg(rows,kf){const m=new Map();for(const r of rows){const k=kf(r);let a=m.get(k);if(!a){a={k,n:0,p1:0,p2:0,p3:0,rx:0,tot:0,sites:new Set(),open:0,wip:0,hold:0,done:0,r};m.set(k,a)}
+  a.n++;a[r.p==='P1'?'p1':r.p==='P2'?'p2':'p3']++;a.rx+=r.rx;a.tot+=r.tot;a.sites.add(r.code);a[stOf(r)]++}
+  for(const a of m.values())a.pend=a.n-a.done;return m}
+const sortN=m=>[...m.values()].sort((a,b)=>b.n-a.n||b.p1-a.p1);
+function focusSet(rows){const l=sortN(agg(rows,r=>r.prov+'|'+r.amp));const tot=rows.length;let c=0;const f=new Set();for(const a of l){if(c>=tot*.8)break;c+=a.n;f.add(a.k)}return{f,list:l}}
+const scopeName=()=>S.amp?'อ.'+S.amp+' จ.'+S.prov:S.prov?'จ.'+S.prov:S.zone?S.zone:'NER';
+
+let F=[],B=[],FOC={f:new Set(),list:[]};
+function renderAll(){
+  B=ROWS.filter(passBase);F=B.filter(passGeo);FOC=focusSet(F);
+  renderHead();renderMap();renderRank();renderTree();renderCharts();renderList();
+}
+function renderHead(){
+  const n=F.length,a=agg(F,()=>'x').get('x')||{n:0,p1:0,p2:0,p3:0,rx:0,tot:0,sites:new Set(),done:0,wip:0,pend:0};
+  const ampN=new Set(F.map(r=>r.prov+'|'+r.amp)).size,provN=new Set(F.map(r=>r.prov)).size;
+  $('ttl').textContent='Splitter L2 High Loss '+scopeName()+' '+fmt(n)+' ตัว, 80% อยู่ใน '+fmt(FOC.f.size)+' อำเภอ';
+  const top=sortN(agg(F,r=>S.prov?r.amp:r.prov))[0];
+  $('sub').textContent=n?((S.prov?'อ.':'จ.')+top.k+' มากที่สุด '+fmt(top.n)+' ตัว. P1 วิกฤต '+fmt(a.p1)+' ตัวควรเข้าแก้ก่อน; แก้ไขแล้ว '+fmt(a.done)+' ตัว ('+pct(a.done,n)+'%), ค้างแก้ '+fmt(a.pend)+' ตัว.'):'ไม่มี Splitter ตรงกับตัวกรองที่เลือก';
+  const k=[['',fmt(n),'Splitter L2 High Loss'+(D.raw>ROWS.length&&!S.q?' (ไม่ซ้ำ)':'')],['hot',fmt(a.p1),'P1 วิกฤต ('+pct(a.p1,n)+'%)'],['',fmt(a.rx),'ลูกค้า RxLow จาก '+fmt(a.tot)+' ราย ('+pct(a.rx,a.tot)+'%)'],['',fmt(a.sites.size),'OLT Site · '+fmt(ampN)+' อำเภอ · '+fmt(provN)+' จังหวัด'],['',fmt(FOC.f.size),'อำเภอ Focus (80% ของงาน)'],['ok',pct(a.done,n)+'%','แก้ไขแล้ว '+fmt(a.done)+' · กำลังแก้ '+fmt(a.wip)]];
+  $('kpis').innerHTML=k.map(x=>'<div class="kpi '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
+}
+
+/* ---------- map ---------- */
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex(a),B2=hex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B2[i]-v)*t)).join(',')+')'};
+const RAMP={n:['#1d4b78','#8fd3ff','#eef9ff'],pend:['#1d4b78','#8fd3ff','#eef9ff'],rx:['#1d4b78','#8fd3ff','#eef9ff'],p1:['#3b3359','#ff5c8a','#ffd3df']};
+const ramp=(m,t)=>{const r=RAMP[m];t=Math.sqrt(Math.max(0,Math.min(1,t)));return t<.72?mix(r[0],r[1],t/.72):mix(r[1],r[2],(t-.72)/.28)};
+const ML={n:'Splitter',p1:'P1 วิกฤต',pend:'ค้างแก้',rx:'ลูกค้า RxLow'};
+let VB=[0,0,800,800];
+function viewBox(){
+  let b=G.bbox;
+  if(S.prov){const p=G.prov.find(x=>x[0]===S.prov);if(p)b=p[5]}else if(S.zone){const z=G.zone.find(x=>x[0]===S.zone);if(z)b=z[4]}
+  const w=b[2]-b[0],h=b[3]-b[1],pd=Math.max(w,h)*.06;VB=[b[0]-pd,b[1]-pd,w+pd*2,h+pd*2];
+  $('map').setAttribute('viewBox',VB.join(' '));setK();
+}
+function setK(){const s=$('map'),w=s.clientWidth||600,h=s.clientHeight||500;const k=Math.max(VB[2]/w,VB[3]/h);s.style.setProperty('--k',k.toFixed(4))}
+const roMap=new ResizeObserver(setK);roMap.observe($('mapbox'));
+let MAG={};
+function renderMap(){
+  viewBox();const lv=S.lv,m=S.m;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lv===lv)));
+  const az=agg(B,r=>r.zone),ap=agg(B,r=>r.prov),aa=agg(B,r=>r.prov+'|'+r.amp);MAG={zone:az,prov:ap,amp:aa};
+  const inZ=z=>!S.zone||z===S.zone,inP=p=>(!S.prov||p===S.prov)&&inZ(zoneOf[p]);
+  const val=a=>a?a[m]:0;let out='',lab='';
+  const scopeAmp=G.amp.filter(x=>inP(x[0])),scopeProv=G.prov.filter(x=>inZ(x[1]));
+  if(lv==='zone'){
+    const mx=Math.max(1,...G.zone.map(z=>val(az.get(z[0]))));
+    G.zone.forEach((z,i)=>{const a=az.get(z[0]),zi=ZONES.indexOf(z[0]),col=ZC[(zi<0?i:zi)%ZC.length];
+      out+='<path d="'+z[1]+'" fill="'+col+'" fill-opacity="'+(.3+.6*val(a)/mx).toFixed(2)+'" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-t="zone" data-k="'+esc(z[0])+'" opacity="'+(inZ(z[0])?1:.28)+'"/>';
+      lab+='<text class="big" x="'+z[2]+'" y="'+z[3]+'">'+esc(z[0])+'</text><text class="big" x="'+z[2]+'" y="'+z[3]+'" dy="1.25em">'+fmt(val(a))+'</text>'});
+    out+=G.prov.map(p=>'<path class="ol" d="'+p[2]+'" stroke="rgba(10,37,64,.55)" stroke-width="1" vector-effect="non-scaling-stroke"/>').join('');
+    out+=G.prov.filter(p=>inZ(p[1])).map(p=>'<text x="'+p[3]+'" y="'+p[4]+'" dy="2.6em" style="font-size:calc(var(--k,1)*11px);font-weight:500">'+esc(p[0])+'</text>').join('');
+  }else if(lv==='prov'){
+    const mx=Math.max(1,...scopeProv.map(p=>val(ap.get(p[0]))));
+    G.prov.forEach(p=>{const a=ap.get(p[0]),v=val(a),on=inZ(p[1]);
+      out+='<path d="'+p[2]+'" fill="'+(v?ramp(m,v/mx):'#123659')+'" stroke="#0a2540" stroke-width="1" vector-effect="non-scaling-stroke" data-t="prov" data-k="'+esc(p[0])+'" opacity="'+(on?1:.25)+'"'+(p[0]===S.prov?' stroke-width="2.5" style="stroke:#ff5c8a"':'')+'/>';
+      if(on)lab+='<text x="'+p[3]+'" y="'+p[4]+'">'+esc(p[0])+'</text><text class="v" x="'+p[3]+'" y="'+p[4]+'" dy="1.2em">'+fmt(v)+'</text>'});
+    out+=G.zone.map(z=>'<path class="ol" d="'+z[1]+'" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/>').join('');
+  }else{
+    const mx=Math.max(1,...scopeAmp.map(x=>val(aa.get(x[0]+'|'+x[1]))));
+    const foc=focusSet(B.filter(r=>inP(r.prov))).f;
+    G.amp.forEach(x=>{const k=x[0]+'|'+x[1],a=aa.get(k),v=val(a),on=inP(x[0]),f=on&&foc.has(k);
+      out+='<path d="'+x[2]+'" fill="'+(v?ramp(m,v/mx):'#123659')+'" stroke="'+(f?'#ff5c8a':'rgba(10,37,64,.8)')+'" stroke-width="'+(f?1.8:.6)+'" vector-effect="non-scaling-stroke" data-t="amp" data-k="'+esc(k)+'" opacity="'+(on?1:.22)+'"/>'});
+    out+=G.prov.map(p=>'<path class="ol" d="'+p[2]+'" stroke="rgba(255,255,255,.75)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>').join('');
+    out+=G.zone.map(z=>'<path class="ol" d="'+z[1]+'" stroke="#fff" stroke-width="2.4" vector-effect="non-scaling-stroke"/>').join('');
+    const lim=S.prov?99:S.zone?10:12,placed=[],kk=parseFloat($('map').style.getPropertyValue('--k'))||1;
+    scopeAmp.map(x=>({x,v:val(aa.get(x[0]+'|'+x[1]))})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v).slice(0,lim)
+      .forEach(({x,v})=>{if(placed.some(q=>Math.abs(q[0]-x[3])<kk*58&&Math.abs(q[1]-x[4])<kk*30))return;placed.push([x[3],x[4]]);lab+='<text x="'+x[3]+'" y="'+x[4]+'" style="font-size:calc(var(--k,1)*11.5px)">'+esc(x[1])+'</text><text class="v" x="'+x[3]+'" y="'+x[4]+'" dy="1.15em" style="font-size:calc(var(--k,1)*11.5px)">'+fmt(v)+'</text>'});
+  }
+  $('map').innerHTML=out+lab;
+  const lvN={zone:'ZONE',prov:'PROVINCE',amp:'AMPHUR'}[lv];
+  $('mT').textContent='แผนที่ '+lvN+': '+ML[m]+' '+scopeName();
+  let c='<a data-cr="all">NER</a>';if(S.zone)c+='<span>›</span><a data-cr="zone">'+esc(S.zone)+'</a>';if(S.prov)c+='<span>›</span><a data-cr="prov">'+esc(S.prov)+'</a>';if(S.amp)c+='<span>›</span><span style="color:#fff">'+esc(S.amp)+'</span>';
+  $('crumb').innerHTML=c;
+  const r=RAMP[m];
+  $('lg').innerHTML=lv==='zone'?ZONES.map((z,i)=>'<span><span class="sw" style="background:'+ZC[i%ZC.length]+'"></span>'+esc(z)+'</span>').join('')+'<span>สีเข้มขึ้น = '+esc(ML[m])+' มากขึ้น</span>'
+    :'<span>'+esc(ML[m])+' น้อย</span><span class="ramp" style="background:linear-gradient(90deg,'+r[0]+','+r[1]+' 72%,'+r[2]+')"></span><span>มาก</span><span><span class="sw" style="background:#123659;border:1px solid #2d5a85"></span>ไม่มีงาน</span>'+(lv==='amp'?'<span><span class="sw" style="border:2px solid #ff5c8a"></span>อำเภอ Focus</span>':'');
+}
+function tipHtml(t,k){const a=MAG[t]&&MAG[t].get(k);const nm=t==='amp'?'อ.'+k.split('|')[1]+' จ.'+k.split('|')[0]:t==='prov'?'จ.'+k:'ZONE '+k;
+  if(!a)return'<b>'+esc(nm)+'</b><br>ไม่มี Splitter High Loss';
+  return'<b>'+esc(nm)+'</b><br>Splitter '+fmt(a.n)+' · OLT '+fmt(a.sites.size)+'<br>P1 '+fmt(a.p1)+' · P2 '+fmt(a.p2)+' · P3 '+fmt(a.p3)+'<br>ลูกค้า RxLow '+fmt(a.rx)+' / '+fmt(a.tot)+'<br>แก้แล้ว '+fmt(a.done)+' ('+pct(a.done,a.n)+'%) · ค้าง '+fmt(a.pend)}
+$('map').addEventListener('pointermove',e=>{const p=e.target.closest('path[data-t]'),tp=$('tip');if(!p){tp.style.display='none';return}
+  tp.innerHTML=tipHtml(p.dataset.t,p.dataset.k);tp.style.display='block';const bx=$('mapbox').getBoundingClientRect();
+  let x=e.clientX-bx.left+14,y=e.clientY-bx.top+14;if(x+tp.offsetWidth>bx.width)x=e.clientX-bx.left-tp.offsetWidth-10;if(y+tp.offsetHeight>bx.height)y=e.clientY-bx.top-tp.offsetHeight-10;tp.style.left=Math.max(0,x)+'px';tp.style.top=Math.max(0,y)+'px'});
+$('map').addEventListener('pointerleave',()=>$('tip').style.display='none');
+function drill(t,k){
+  if(t==='zone'){if(S.zone===k&&!S.prov){S.zone='';S.lv='zone'}else{S.zone=k;S.prov=S.amp='';S.lv='prov'}}
+  else if(t==='prov'){if(S.prov===k&&!S.amp){S.prov='';S.lv='prov'}else{S.zone=zoneOf[k]||'';S.prov=k;S.amp='';S.lv='amp'}}
+  else{const[p,a]=k.split('|');if(S.amp===a&&S.prov===p)S.amp='';else{S.zone=zoneOf[p]||'';S.prov=p;S.amp=a;S.lv='amp'}}
+  if(S.zone)S.open.add('z:'+S.zone);if(S.prov)S.open.add('p:'+S.prov);S.page=0;fillSel();renderAll();
+}
+$('map').addEventListener('click',e=>{const p=e.target.closest('path[data-t]');if(p)drill(p.dataset.t,p.dataset.k)});
+$('crumb').addEventListener('click',e=>{const a=e.target.closest('a[data-cr]');if(!a)return;const c=a.dataset.cr;
+  if(c==='all'){S.zone=S.prov=S.amp='';S.lv='zone'}else if(c==='zone'){S.prov=S.amp='';S.lv='prov'}else{S.amp='';S.lv='amp'}S.page=0;fillSel();renderAll()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(b){S.lv=b.dataset.lv;renderMap();renderRank()}});
+$('mM').addEventListener('change',e=>{S.m=e.target.value;renderMap();renderRank()});
+
+function renderRank(){
+  const lv=S.lv,m=S.m,inZ=z=>!S.zone||z===S.zone,inP=p=>(!S.prov||p===S.prov)&&inZ(zoneOf[p]);
+  let l=[...(MAG[lv]||new Map()).values()].filter(a=>lv==='zone'?inZ(a.k):lv==='prov'?inZ(zoneOf[a.k]):inP(a.k.split('|')[0])).sort((a,b)=>b[m]-a[m]||b.n-a.n);
+  const mx=Math.max(1,...l.map(a=>a.n));
+  $('rT').textContent='อันดับ '+{zone:'ZONE',prov:'จังหวัด',amp:'อำเภอ'}[lv]+' ตาม '+ML[m]+' ('+l.length+')';
+  const cur=lv==='zone'?S.zone:lv==='prov'?S.prov:S.prov+'|'+S.amp;
+  $('rank').innerHTML=l.length?l.map(a=>{const nm=lv==='amp'?a.k.split('|')[1]:a.k,sm=lv==='amp'?'จ.'+a.k.split('|')[0]:lv==='prov'?zoneOf[a.k]:new Set([...F,...B].filter(r=>r.zone===a.k).map(r=>r.prov)).size+' จังหวัด';
+    return'<div class="rk'+(a.k===cur?' on':'')+'" data-t="'+lv+'" data-k="'+esc(a.k)+'" tabindex="0" role="button"><div class="nm">'+esc(nm)+(lv==='amp'&&FOC.f.has(a.k)?'<span class="tag">Focus</span>':'')+'<small>'+esc(sm)+'</small></div><div class="sb" style="width:'+(a.n/mx*100).toFixed(1)+'%"><i class="c1" style="width:'+(a.p1/a.n*100)+'%"></i><i class="c2" style="width:'+(a.p2/a.n*100)+'%"></i><i class="c3" style="width:'+(a.p3/a.n*100)+'%"></i></div><div class="vl"><b>'+fmt(a[m])+'</b>'+(m!=='n'?' / '+fmt(a.n):'')+'</div></div>'}).join(''):'<p class="mut">ไม่มีข้อมูลในขอบเขตนี้</p>';
+}
+$('rank').addEventListener('click',e=>{const r=e.target.closest('.rk');if(r)drill(r.dataset.t,r.dataset.k)});
+$('rank').addEventListener('keydown',e=>{const r=e.target.closest('.rk');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();drill(r.dataset.t,r.dataset.k)}});
+
+/* ---------- focus tree ---------- */
+function renderTree(){
+  const az=sortN(agg(F,r=>r.zone));let h='';
+  const row=(lv,key,a,label,go,gk,foc)=>{const op=S.open.has(key);return'<tr class="l'+lv+'"><td>'+(lv<2?'<button class="tg" data-tg="'+esc(key)+'" aria-expanded="'+op+'" aria-label="ขยาย">'+(op?'−':'+')+'</button>':'')+'<span class="go" data-go="'+go+'" data-k="'+esc(gk)+'">'+esc(label)+'</span>'+(foc?'<span class="tag">Focus</span>':'')+'</td><td class="n">'+fmt(a.n)+'</td><td class="n" style="color:var(--pink)">'+fmt(a.p1)+'</td><td class="n">'+fmt(a.p2)+'</td><td class="n">'+fmt(a.p3)+'</td><td class="n">'+fmt(a.rx)+'</td><td class="n">'+fmt(a.sites.size)+'</td><td class="n">'+fmt(a.pend)+'</td><td class="rx"><span class="mini"><i style="width:'+pct(a.done,a.n)+'%"></i></span> '+pct(a.done,a.n)+'%</td></tr>'};
+  for(const z of az){h+=row(0,'z:'+z.k,z,z.k,'zone',z.k);if(!S.open.has('z:'+z.k))continue;
+    for(const p of sortN(agg(F.filter(r=>r.zone===z.k),r=>r.prov))){h+=row(1,'p:'+p.k,p,'จ.'+p.k,'prov',p.k);if(!S.open.has('p:'+p.k))continue;
+      for(const a of sortN(agg(F.filter(r=>r.prov===p.k),r=>r.amp)))h+=row(2,'',a,'อ.'+a.k,'amp',p.k+'|'+a.k,FOC.f.has(p.k+'|'+a.k))}}
+  $('tree').innerHTML=h||'<tr><td colspan="9" class="mut">ไม่มีข้อมูล</td></tr>';
+  $('fgS').textContent='อำเภอที่ติดป้าย Focus ('+fmt(FOC.f.size)+' จาก '+fmt(FOC.list.length)+' อำเภอ) รวมกันได้ 80% ของ Splitter ใน '+scopeName()+' ให้จัดทีมเข้าแก้ก่อน';
+}
+$('tree').addEventListener('click',e=>{const t=e.target.closest('[data-tg]');if(t){const k=t.dataset.tg;S.open.has(k)?S.open.delete(k):S.open.add(k);renderTree();return}
+  const g=e.target.closest('[data-go]');if(g)drill(g.dataset.go,g.dataset.k)});
+
+/* ---------- charts ---------- */
+const CH={};
+function chart(id,cfg){if(typeof Chart==='undefined')return;if(CH[id]){CH[id].data=cfg.data;CH[id].options=cfg.options;CH[id].update('none');return}CH[id]=new Chart($(id),cfg)}
+if(typeof Chart!=='undefined'){Chart.defaults.color=C.mut;Chart.defaults.borderColor=C.line;Chart.defaults.font.family='"Hanken Grotesk","IBM Plex Sans Thai",sans-serif';Chart.defaults.font.size=12.5;Chart.defaults.animation=matchMedia('(prefers-reduced-motion:reduce)').matches?false:{duration:300}}
+function renderCharts(){
+  const l=FOC.list.slice(0,25),tot=F.length;let c=0;const cum=[];FOC.list.forEach((a,i)=>{c+=a.n;if(i<25)cum.push(+(c/tot*100).toFixed(1))});
+  $('pT').textContent='Pareto อำเภอ Top '+l.length+' ใน '+scopeName()+': แท่ง = จำนวน Splitter ตามระดับ, เส้น = % สะสม';
+  const narrow=$('cPa').parentNode.clientWidth<560;
+  chart('cPa',{type:'bar',data:{labels:l.map(a=>a.k.split('|')[1]),datasets:[
+    {type:'line',label:'% สะสม',data:cum,yAxisID:'y2',borderColor:'#ffffff',backgroundColor:'#ffffff',pointRadius:2.5,borderWidth:2,tension:.2,order:0},
+    {label:'เส้น 80%',type:'line',data:l.map(()=>80),yAxisID:'y2',borderColor:'rgba(255,92,138,.8)',borderDash:[6,5],pointRadius:0,borderWidth:1.5,order:0},
+    {label:'P1',data:l.map(a=>a.p1),backgroundColor:C.pink,stack:'s',order:1},{label:'P2',data:l.map(a=>a.p2),backgroundColor:C.sky,stack:'s',order:1},{label:'P3',data:l.map(a=>a.p3),backgroundColor:C.p3,stack:'s',order:1}]},
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',align:'end',labels:{boxWidth:12}},tooltip:{callbacks:{title:it=>{const a=l[it[0].dataIndex];return'อ.'+a.k.split('|')[1]+' จ.'+a.k.split('|')[0]+' ('+a.n+' ตัว)'}}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:narrow,maxRotation:60,minRotation:narrow?60:45}},y:{stacked:true,title:{display:!narrow,text:'Splitter'}},y2:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:v=>v+'%'}}}}});
+  const bins=['3','4','5','6','7','8','9+'],cnt=bins.map(()=>0);F.forEach(r=>cnt[Math.min(r.rx,9)-3]++);
+  chart('cRx',{type:'bar',data:{labels:bins.map(b=>b+' ราย'),datasets:[{label:'Splitter',data:cnt,backgroundColor:bins.map((b,i)=>i>=3?C.pink:C.sky),borderRadius:3}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.raw+' Splitter'}}},scales:{x:{grid:{display:false},title:{display:true,text:'ลูกค้า RxLow ต่อ Splitter (สีชมพู = P1 จากจำนวน)'}},y:{beginAtZero:true}}}});
+  const lvK=S.prov?'amp':S.zone?'prov':'zone',sl=sortN(agg(F,r=>r[lvK])).slice(0,12);
+  $('sT').textContent='ความคืบหน้าการแก้ไขราย'+{zone:' ZONE',prov:'จังหวัด',amp:'อำเภอ'}[lvK]+(sl.length===12?' (Top 12)':'');
+  chart('cSt',{type:'bar',data:{labels:sl.map(a=>a.k),datasets:['done','wip','hold','open'].map(s=>({label:STL[s],data:sl.map(a=>a[s]),backgroundColor:STC[s]}))},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:12}}},scales:{x:{stacked:true},y:{stacked:true,grid:{display:false}}}}});
+}
+
+/* ---------- work list ---------- */
+const PO={P1:0,P2:1,P3:2};
+function sorted(){const l=F.slice();const o=S.ord;
+  l.sort(o==='rx'?(a,b)=>b.rx-a.rx||b.r-a.r:o==='r'?(a,b)=>b.r-a.r||b.rx-a.rx:o==='area'?(a,b)=>a.zone.localeCompare(b.zone)||a.prov.localeCompare(b.prov,'th')||a.amp.localeCompare(b.amp,'th')||PO[a.p]-PO[b.p]:(a,b)=>PO[a.p]-PO[b.p]||b.rx-a.rx||b.r-a.r);return l}
+function renderList(){
+  if(document.activeElement&&$('wl').contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){renderList.pend=true;return}
+  const l=sorted(),pages=Math.max(1,Math.ceil(l.length/PS));S.page=Math.min(S.page,pages-1);const pg=l.slice(S.page*PS,S.page*PS+PS);
+  const sel=(r,s)=>'<select class="st" data-k="'+esc(r.key)+'" data-f="s" aria-label="สถานะ">'+Object.keys(STL).map(x=>'<option value="'+x+'"'+(x===s?' selected':'')+'>'+STL[x]+'</option>').join('')+'</select>';
+  $('wl').innerHTML=pg.length?pg.map(r=>{const t=ST[r.key]||{},s=t.s||'open';
+    return'<tr class="s-'+s+'"><td><span class="pb '+r.p+'">'+r.p+'</span></td><td>อ.'+esc(r.amp)+'<small>จ.'+esc(r.prov)+' · '+esc(r.zone)+'</small></td><td>'+esc(r.site)+'<small>'+esc(r.node)+'</small></td><td>'+esc(r.gpon)+'<small>SFP '+esc(r.sfp)+'</small></td><td style="overflow-wrap:anywhere;min-width:16em">'+esc(r.id)+'<small>'+esc(r.alias||'-')+'</small></td><td class="n rx"><b style="color:'+(r.p==='P1'?'var(--pink)':'#fff')+'">'+r.rx+'</b> / '+r.tot+'<small><span class="mini"><i style="width:'+Math.round(r.r*100)+'%"></i></span> '+Math.round(r.r*100)+'%</small></td><td>'+sel(r,s)+(t.at?'<small>'+esc(new Date(t.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'</td><td><input type="text" class="ow" data-k="'+esc(r.key)+'" data-f="o" value="'+esc(t.o||'')+'" placeholder="ทีม/ช่าง" aria-label="ผู้รับผิดชอบ"'+(dbRO?' disabled':'')+'></td><td><input type="text" class="nt" data-k="'+esc(r.key)+'" data-f="n" value="'+esc(t.n||'')+'" placeholder="สาเหตุ/การแก้ไข" aria-label="หมายเหตุ"'+(dbRO?' disabled':'')+'></td></tr>'}).join(''):'<tr><td colspan="9" class="mut">ไม่มีรายการตรงกับตัวกรอง</td></tr>';
+  $('pgI').textContent=l.length?'แสดง '+fmt(S.page*PS+1)+'–'+fmt(S.page*PS+pg.length)+' จาก '+fmt(l.length)+' · หน้า '+(S.page+1)+'/'+pages:'';
+  $('pgP').disabled=S.page<=0;$('pgN').disabled=S.page>=pages-1;
+  const a=agg(F,()=>'x').get('x');$('lS').textContent=a?scopeName()+': ค้างแก้ '+fmt(a.pend)+' ตัว (P1 '+fmt(F.filter(r=>r.p==='P1'&&stOf(r)!=='done').length)+') · ติดปัญหา '+fmt(a.hold)+' · แก้ไขแล้ว '+fmt(a.done):'';
+}
+$('pgP').onclick=()=>{S.page--;renderList()};$('pgN').onclick=()=>{S.page++;renderList()};
+$('lO').onchange=e=>{S.ord=e.target.value;S.page=0;renderList()};
+const wq={};
+async function save(key,patch){
+  const cur=Object.assign({},ST[key]||{}),nx=Object.assign(cur,patch,{at:new Date().toISOString()});
+  if(['s','o','n'].every(f=>(ST[key]||{})[f]===nx[f]))return;ST[key]=nx;
+  if(!db){try{localStorage.setItem('spl2-status',JSON.stringify(ST))}catch(e){toast('บันทึกในเครื่องไม่ได้ (storage ถูกปิด)')}return}
+  wq[key]=(wq[key]||Promise.resolve()).then(()=>db.collection('status').doc(key).set(nx)).catch(e=>{if(e&&e.code==='invalid_argument'){dbRO=true;toast('สิทธิ์ของคุณเป็นแบบอ่านอย่างเดียว ขอสิทธิ์ Contributor เพื่อบันทึกสถานะ',5000);renderList()}else if(e&&e.code==='quota_exceeded')toast('ฐานข้อมูลเต็ม: '+e.message,6000);else toast('บันทึกไม่สำเร็จ ลองอีกครั้ง')});
+}
+$('wl').addEventListener('change',e=>{const t=e.target.closest('[data-f]');if(!t)return;if(dbRO){toast('อ่านอย่างเดียว');return}
+  save(t.dataset.k,{[t.dataset.f]:t.value.trim().slice(0,300)});if(t.dataset.f==='s'){renderHead();renderMap();renderRank();renderTree();renderCharts();const tr=t.closest('tr');tr.className='s-'+t.value}});
+$('wl').addEventListener('focusout',()=>setTimeout(()=>{if(renderList.pend&&!$('wl').contains(document.activeElement)){renderList.pend=false;renderList()}},50));
+
+/* ---------- filters ---------- */
+$('fZ').onchange=e=>{S.zone=e.target.value;S.prov=S.amp='';S.lv=S.zone?'prov':S.lv;S.page=0;if(S.zone)S.open.add('z:'+S.zone);fillSel();renderAll()};
+$('fP').onchange=e=>{S.prov=e.target.value;S.amp='';if(S.prov){S.zone=zoneOf[S.prov];S.lv='amp';S.open.add('z:'+S.zone);S.open.add('p:'+S.prov)}S.page=0;fillSel();renderAll()};
+$('fA').onchange=e=>{S.amp=e.target.value;S.page=0;renderAll()};
+$('fR').onchange=e=>{S.pri=e.target.value;S.page=0;renderAll()};
+$('fS').onchange=e=>{S.st=e.target.value;S.page=0;renderAll()};
+let qT;$('fQ').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value.trim();S.page=0;renderAll()},250)};
+$('fX').onclick=()=>{Object.assign(S,{zone:'',prov:'',amp:'',pri:'',st:'',q:'',page:0,lv:'prov'});$('fR').value=$('fS').value=$('fQ').value='';fillSel();renderAll()};
+
+/* ---------- downloads ---------- */
+async function saveFile(name,data){
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dl=null}
+  if(dl){try{await dl.save({filename:name,data});toast('บันทึกไฟล์ '+name+' แล้ว')}catch(e){toast(e&&e.code==='declined'?'ยกเลิกการบันทึกไฟล์':'บันทึกไฟล์ไม่ได้: '+(e&&e.message||e))}return}
+  const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+const fstamp=()=>(D.stamp||'').replace(/-/g,'');
+const sumRows=(m,lab)=>sortN(m).map(a=>Object.assign(lab(a),{Splitter:a.n,P1:a.p1,P2:a.p2,P3:a.p3,'ลูกค้า RxLow':a.rx,'ลูกค้าทั้งหมด':a.tot,'OLT Site':a.sites.size,'รอดำเนินการ':a.open,'กำลังแก้ไข':a.wip,'ติดปัญหา':a.hold,'แก้ไขแล้ว':a.done,'% แก้แล้ว':pct(a.done,a.n)}));
+$('bX').onclick=()=>{if(typeof XLSX==='undefined'){toast('โหลดไลบรารี SheetJS ไม่สำเร็จ');return}
+  const wb=XLSX.utils.book_new(),add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),n);
+  add('Summary_Zone',sumRows(agg(F,r=>r.zone),a=>({ZONE:a.k})));
+  add('Summary_Province',sumRows(agg(F,r=>r.zone+'|'+r.prov),a=>({ZONE:a.k.split('|')[0],PROVINCE:a.k.split('|')[1]})));
+  add('Summary_Amphur',sumRows(agg(F,r=>r.zone+'|'+r.prov+'|'+r.amp),a=>{const[z,p,m]=a.k.split('|');return{ZONE:z,PROVINCE:p,AMPHUR:m,Focus:FOC.f.has(p+'|'+m)?'Y':''}}));
+  add('WorkList',sorted().map(r=>{const t=ST[r.key]||{};return{Priority:r.p,ZONE:r.zone,PROVINCE:r.prov,AMPHUR:r.amp,SITE_NAME_TH:r.site,NodeName:r.node,SITE_CODE:r.code,Gpon:r.gpon,SFPType:r.sfp,SPT2:r.id,'SPT2 Alias':r.alias,RxLow:r.rx,Total:r.tot,'%RxLow':Math.round(r.r*100),Status:STL[t.s||'open'],Owner:t.o||'',Note:t.n||'',Updated:t.at?new Date(t.at).toLocaleString('th-TH'):''}}));
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});saveFile('Splitter_L2_Control_'+scopeName().replace(/[^\wก-๙.-]+/g,'_')+'_'+fstamp()+'.xlsx',new Blob([buf]))};
+$('bP').onclick=async()=>{if(typeof html2pdf==='undefined'){toast('โหลดไลบรารี html2pdf ไม่สำเร็จ');return}toast('กำลังสร้าง PDF…',20000);
+  document.body.classList.add('pdf');try{const blob=await html2pdf().set({margin:5,image:{type:'jpeg',quality:.92},html2canvas:{scale:1.4,backgroundColor:'#0a2540',useCORS:true,windowWidth:1360},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['.panel','tr','.kpis']}}).from($('report')).outputPdf('blob');
+    await saveFile('Splitter_L2_Report_'+fstamp()+'.pdf',blob)}catch(e){toast('สร้าง PDF ไม่สำเร็จ: '+(e&&e.message||e))}finally{document.body.classList.remove('pdf')}};
+
+/* ---------- adaptive card ---------- */
+function card(){
+  const a=agg(F,()=>'x').get('x')||{n:0,p1:0,rx:0,tot:0,done:0,pend:0};const d=D.stamp.split('-');
+  const lvK=S.prov?'amp':S.zone?'prov':'zone',lvN={zone:'ZONE',prov:'จังหวัด',amp:'อำเภอ'}[lvK];
+  const tx=(t,o)=>Object.assign({type:'TextBlock',text:String(t),wrap:true},o||{});
+  const cols=(cells,head)=>({type:'ColumnSet',spacing:head?'Medium':'Small',separator:!!head,columns:cells.map((c,i)=>({type:'Column',width:i?'auto':'stretch',items:[tx(c,{weight:head?'Bolder':'Default',size:'Small',horizontalAlignment:i?'Right':'Left',color:head?'Accent':'Default'})]}))});
+  const kp=(v,l,col)=>({type:'Column',width:'stretch',items:[tx(v,{size:'ExtraLarge',weight:'Bolder',color:col||'Default',spacing:'None'}),tx(l,{size:'Small',isSubtle:true,spacing:'None'})]});
+  const body=[{type:'Container',style:'emphasis',bleed:true,items:[tx('Splitter L2 High Loss: '+scopeName(),{size:'Large',weight:'Bolder'}),tx('ข้อมูล ณ '+d[2]+'/'+d[1]+'/'+d[0]+' · Focus '+FOC.f.size+' อำเภอ = 80% ของงาน',{isSubtle:true,spacing:'None'})]},
+    {type:'ColumnSet',spacing:'Medium',columns:[kp(fmt(a.n),'Splitter'),kp(fmt(a.p1),'P1 วิกฤต','Attention'),kp(fmt(a.pend),'ค้างแก้','Warning'),kp(pct(a.done,a.n)+'%','แก้ไขแล้ว','Good')]},
+    tx('สรุปราย'+lvN,{weight:'Bolder',spacing:'Large'}),cols([lvN,'Splitter','P1','ค้าง','เสร็จ'],true)];
+  sortN(agg(F,r=>r[lvK])).slice(0,10).forEach(x=>body.push(cols([x.k,fmt(x.n),fmt(x.p1),fmt(x.pend),pct(x.done,x.n)+'%'])));
+  body.push(tx('Focus อำเภอ Top 10',{weight:'Bolder',spacing:'Large'}),cols(['อำเภอ (จังหวัด)','Splitter','P1','ค้าง'],true));
+  FOC.list.slice(0,10).forEach(x=>{const[p,m]=x.k.split('|');body.push(cols(['อ.'+m+' (จ.'+p+')',fmt(x.n),fmt(x.p1),fmt(x.pend)]))});
+  body.push(tx('P1 = RxLow ≥ 6 ราย หรือ ≥ 75% ของลูกค้าบน Splitter',{size:'Small',isSubtle:true,spacing:'Medium'}));
+  const c={$schema:'http://adaptivecards.io/schemas/adaptive-card.json',type:'AdaptiveCard',version:'1.4',msteams:{width:'Full'},body};
+  const u=$('aU').value.trim();if(/^https:\/\/\S+$/.test(u))c.actions=[{type:'Action.OpenUrl',title:'เปิด Dashboard',url:u}];
+  const mode=document.querySelector('input[name=af]:checked').value;
+  return JSON.stringify(mode==='hook'?{type:'message',attachments:[{contentType:'application/vnd.microsoft.card.adaptive',contentUrl:null,content:c}]}:c,null,2);
+}
+const showCard=()=>{$('aJ').value=card();$('aM').textContent=''};
+$('bA').onclick=()=>{try{$('aU').value=localStorage.getItem('spl2-url')||''}catch(e){}showCard();$('ov').classList.add('on');$('aC').focus()};
+$('aX').onclick=()=>{$('ov').classList.remove('on');$('bA').focus()};
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))$('aX').onclick()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))$('aX').onclick()});
+document.querySelectorAll('input[name=af]').forEach(r=>r.onchange=showCard);
+$('aU').oninput=()=>{try{localStorage.setItem('spl2-url',$('aU').value.trim())}catch(e){}showCard()};
+$('aC').onclick=async()=>{try{await navigator.clipboard.writeText($('aJ').value);$('aM').textContent='คัดลอกแล้ว'}catch(e){$('aJ').select();$('aM').textContent='คัดลอกอัตโนมัติไม่ได้: เลือกข้อความไว้ให้แล้ว กด Ctrl+C'}};
+$('aD').onclick=()=>saveFile('AdaptiveCard_Splitter_L2_'+fstamp()+'.json',$('aJ').value);
+
+/* ---------- excel upload ---------- */
+$('up').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(typeof XLSX==='undefined'){toast('โหลดไลบรารี SheetJS ไม่สำเร็จ');return}
+  try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    const need=['ZONE','PROVINCE','AMPHUR','SITE_NAME_TH','NodeName','Gpon','SITE_CODE','SPT2','RxLow','Total'],miss=need.filter(c=>!(c in (js[0]||{})));
+    if(miss.length){toast('ไฟล์ขาดคอลัมน์: '+miss.join(', '),7000);return}
+    const areas=[],ai={},sites=[],si={},rows=[],seen=new Set();let st='';
+    for(const r of js){const id=String(r.SPT2).trim();if(!id||seen.has(id))continue;seen.add(id);
+      const ak=r.ZONE+'|'+r.PROVINCE+'|'+r.AMPHUR;if(!(ak in ai)){ai[ak]=areas.length;areas.push([String(r.ZONE),String(r.PROVINCE),String(r.AMPHUR)])}
+      const sk=r.SITE_NAME_TH+'|'+r.NodeName+'|'+r.SITE_CODE;if(!(sk in si)){si[sk]=sites.length;sites.push([String(r.SITE_NAME_TH),String(r.NodeName),String(r.SITE_CODE)])}
+      rows.push([ai[ak],si[sk],String(r.Gpon).replace(/^'/,''),String(r.SFPType||'unknown'),id,String(r['SPT2 Alias']||''),+r.RxLow||0,+r.Total||0]);
+      const s=r.Stamp instanceof Date?r.Stamp.getFullYear()+'-'+String(r.Stamp.getMonth()+1).padStart(2,'0')+'-'+String(r.Stamp.getDate()).padStart(2,'0'):'';if(s>st)st=s}
+    if(!rows.length){toast('ไม่พบข้อมูลในไฟล์');return}
+    const t=new Date();load({stamp:st||t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),raw:js.length,areas,sites,rows});
+    const geoK=new Set(G.amp.map(x=>x[0]+'|'+x[1])),off=new Set(ROWS.filter(r=>!geoK.has(r.prov+'|'+r.amp)).map(r=>r.prov+'|'+r.amp)).size;
+    toast('นำเข้า '+f.name+': '+fmt(rows.length)+' Splitter'+(off?' · '+off+' อำเภอไม่พบบนแผนที่ (ชื่อไม่ตรง)':''),6000)}
+  catch(err){toast('อ่านไฟล์ไม่ได้: '+(err&&err.message||err),6000)}};
+
+/* ---------- boot + shared status ---------- */
+if(window.SPL_DATA)load(window.SPL_DATA);else $('sub').textContent='ไม่พบ data.js: กด "นำเข้า Excel" เพื่อโหลดไฟล์ Splitter_L2_High_Loss';
+(async()=>{if(!(window.claude&&window.claude.use))return;let d=null;try{d=await window.claude.use('db')}catch(e){d=null}if(!d)return;db=d;
+  $('mode').textContent='กำลังเชื่อมฐานข้อมูลทีม…';
+  const tm=setTimeout(()=>{$('mode').textContent='ยังเชื่อมฐานข้อมูลทีมไม่ได้';},10000);
+  db.collection('status').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(tm);$('mode').textContent='บันทึกร่วมกันทั้งทีม (สด)';$('mode').classList.add('live')}
+    const n={};sn.docs.forEach(x=>{const v=x.data();if(v&&typeof v==='object')n[x.id]={s:STL[v.s]?v.s:'open',o:String(v.o||''),n:String(v.n||''),at:typeof v.at==='string'?v.at:''}});ST=n;
+    $('modeN').textContent='สถานะ ผู้รับผิดชอบ และหมายเหตุ บันทึกในฐานข้อมูลของหน้านี้ ทุกคนที่เปิดหน้าเห็นตรงกันแบบสด และผูกกับรหัส SPT2';if(D)renderAll()},
+    e=>{clearTimeout(tm);$('mode').textContent='ฐานข้อมูลทีมไม่พร้อม: บันทึกในเครื่องนี้';$('mode').classList.remove('live');db=null});
+})();
+}
+</script>
+</body>
+</html>
